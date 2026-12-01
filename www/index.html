@@ -119,7 +119,7 @@ button { cursor: pointer; }
 .pinpad { display: grid; grid-template-columns: repeat(3, 72px); gap: 10px; justify-content: center; }
 .pinpad button { height: 58px; font-size: 22px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: inherit; }
 .pinpad button:focus-visible, .pinpad button:hover { outline: 3px solid var(--accent); outline-offset: 1px; }
-.pclist { max-height: 46vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.pclist { max-height: 46vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin: 6px 0; padding: 4px; scroll-padding: 6px; }
 .pcitem { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: inherit; text-align: left; }
 .pcitem.on { border-color: var(--accent); }
 .pcitem .n { color: var(--muted); font-size: 13px; margin-left: auto; }
@@ -3290,7 +3290,7 @@ var qrcode = function() {
 <script>
 "use strict";
 
-const VERSION = "0.23.0";
+const VERSION = "0.23.1";
 
 /* ---------- Parser M3U y clasificación ---------- */
 // PARSER_START
@@ -6123,6 +6123,13 @@ $("#mFind").addEventListener("click", () => {
 $("#grplist").addEventListener("click", (e) => {
   const b = e.target.closest(".grp");
   if (!b) return;
+  if (pcOpen) { // al elegir otra categoría (o volver a entrar en la misma) se vuelve a bloquear
+    const was = pcOpen.name, g = b.dataset.g;
+    pcRelock();
+    if (g === was) { pcOpenGroup(was); return; }
+    state.group[state.tab] = g; state.show = null; state.shown = pageSize(); renderGroups(); renderList(); closePgrp(); focusChannelList();
+    return;
+  }
   if (b.dataset.g.startsWith("__lock:")) { pcOpenGroup(b.dataset.g.slice(7)); return; }
   state.group[state.tab] = b.dataset.g;
   state.show = null;
@@ -6499,9 +6506,9 @@ let pc = { on: false, h: "", s: "", g: [], ex: [], auto: true, sec: false };
 try { const j = JSON.parse(store.get("zapeo.pc", "null")); if (j && j.on && j.h) pc = Object.assign(pc, j); } catch {}
 let pcFail = { n: 0, until: 0 };
 try { const j = JSON.parse(store.get("zapeo.pcf", "null")); if (j) pcFail = j; } catch {}
-let pcUntil = 0, pcSetUntil = 0;
+let pcOpen = null, pcSetUntil = 0; // pcOpen: categoría desbloqueada ahora mismo {name, tab}
 const pcSave = () => store.set("zapeo.pc", JSON.stringify(pc));
-const pcUnlocked = () => Date.now() < pcUntil;
+const pcUnlocked = () => !!pcOpen;
 function pcLockSet(b) {
   const set = new Set(pc.g);
   if (pc.auto) for (const t of TABS) for (const g of b.groups[t]) if (ADULT_RE.test(g.name) && !pc.ex.includes(g.name)) set.add(g.name);
@@ -6510,8 +6517,9 @@ function pcLockSet(b) {
 // Vista de la lista sin las categorías bloqueadas (mientras no se haya desbloqueado)
 function parentalView(b) {
   state.locked = { live: [], movie: [], series: [] };
-  if (!pc.on || pcUnlocked()) return b;
+  if (!pc.on) return b;
   const lock = pcLockSet(b);
+  if (pcOpen) lock.delete(pcOpen.name);
   if (!lock.size) return b;
   const byType = {}, groups = {};
   for (const t of TABS) {
@@ -6524,17 +6532,17 @@ function parentalView(b) {
 function pcRebuild() {
   if (!state.full) return;
   const c = state.current;
-  if (c && pc.on && !pcUnlocked() && pcLockSet(state.full).has(c.group)) { if (isFs()) toggleFs(); stopPlayback(); }
+  if (c && pc.on && pcLockSet(state.full).has(c.group) && !(pcOpen && pcOpen.name === c.group)) { if (isFs()) toggleFs(); stopPlayback(); }
   applyBuilt(state.full, { keep: true });
   if (!$("#settings").hidden) renderSettings();
 }
+// Se vuelve a bloquear al salir de la categoría: inicio, ajustes, otra sección u otra categoría
+function pcRelock() { if (!pcOpen) return; pcOpen = null; pcRebuild(); }
 setInterval(() => {
-  if (!pcUntil || pcUnlocked()) return;
-  const c = state.current;
-  if (c && isFs() && state.full && pcLockSet(state.full).has(c.group)) { pcUntil = Date.now() + 60e3; return; } // no se corta lo que se está viendo
-  pcUntil = 0;
-  pcRebuild();
-}, 15000);
+  if (!pcOpen) return;
+  if (!$("#home").hidden || !$("#settings").hidden || state.tab !== pcOpen.tab || state.group[pcOpen.tab] !== pcOpen.name) pcRelock();
+}, 400);
+document.addEventListener("visibilitychange", () => { if (document.hidden) pcRelock(); });
 async function pcHash(pin, salt) {
   const s = salt + ":" + pin;
   try {
@@ -6606,7 +6614,7 @@ async function pcEntry() {
   if (!pc.on) {
     pc = { on: true, h: "", s: "", g: [], ex: [], auto: true, sec: false };
     if (!(await pcNewPin())) { pc.on = false; return; }
-    pcSave(); pcUntil = 0; pcRebuild();
+    pcSave(); pcOpen = null; pcRebuild();
     toast("Control parental activado");
   } else if (!(Date.now() < pcSetUntil) && !(await pcVerify("Control parental"))) return;
   pcSetUntil = Date.now() + 5 * 60e3;
@@ -6645,14 +6653,32 @@ $("#pcList").addEventListener("click", (e) => {
   pcSave(); pcDraw();
   focusEl($(`.pcitem[data-g="${CSS.escape(n)}"]`));
 });
+// Flechas dentro del panel: arriba/abajo recorren la lista; desde el último elemento se baja a los botones
+let pcLastItem = null;
+$("#pcDlg").addEventListener("keydown", (e) => {
+  const t = e.target, k = e.key;
+  if (k !== "ArrowUp" && k !== "ArrowDown") return;
+  const items = $$("#pcList .pcitem");
+  if (t.classList && t.classList.contains("pcitem")) {
+    e.preventDefault(); e.stopPropagation();
+    pcLastItem = t.dataset.g;
+    const i = items.indexOf(t), n = items[i + (k === "ArrowDown" ? 1 : -1)];
+    if (n) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: "nearest" }); }
+    else if (k === "ArrowDown") focusEl($("#pcSec"));
+  } else if (k === "ArrowUp" && items.length && t.closest && t.closest(".actions")) {
+    e.preventDefault(); e.stopPropagation();
+    const last = items.find((x) => x.dataset.g === pcLastItem) || items[items.length - 1];
+    last.focus({ preventScroll: true }); last.scrollIntoView({ block: "nearest" });
+  }
+}, true);
 $("#pcSec").addEventListener("click", () => { pc.sec = !pc.sec; pcSave(); pcDraw(); });
-$("#pcNow").addEventListener("click", () => { pcUntil = 0; pcDraw(); toast("Contenido bloqueado"); });
+$("#pcNow").addEventListener("click", () => { pcOpen = null; pcDraw(); toast("Contenido bloqueado"); });
 $("#pcPin").addEventListener("click", async () => { if (await pcNewPin()) { pcSave(); toast("PIN cambiado"); } focusEl($("#pcClose")); });
 let pcOffArm = 0;
 $("#pcOff").addEventListener("click", () => {
   if (Date.now() > pcOffArm) { pcOffArm = Date.now() + 4000; $("#pcOff").textContent = "¿Seguro? Pulsa otra vez"; return; }
   pc = { on: false, h: "", s: "", g: [], ex: [], auto: true, sec: false };
-  store.del("zapeo.pc"); pcUntil = 0;
+  store.del("zapeo.pc"); pcOpen = null;
   $("#pcDlg").close();
   toast("Control parental desactivado");
 });
@@ -6662,10 +6688,10 @@ $("#pcDlg").addEventListener("close", () => { pcRebuild(); renderSettings(); });
 async function pcOpenGroup(name) {
   if (!(await pcVerify("Categoría bloqueada", name))) return;
   const tab = state.tab;
-  pcUntil = Date.now() + 15 * 60e3;
+  pcOpen = { name, tab };
   pcRebuild();
   if (state.groups[tab].some((g) => g.name === name)) { state.group[tab] = name; state.shown = pageSize(); renderGroups(); renderList(); }
-  toast("Desbloqueado durante 15 minutos");
+  toast("Desbloqueado mientras estés en esta categoría");
   focusChannelList();
 }
 
@@ -6803,6 +6829,7 @@ setInterval(() => { if (!$("#home").hidden) $("#homeClock").textContent = new Da
 
 // Atrás en la pantalla principal: sube un nivel cada vez y acaba en el inicio.
 function backMain() {
+  if (pcOpen && !state.show && !isFs()) { pcRelock(); focusGroup(); return; }
   const a = document.activeElement, cl = a && a.classList, pm = state.tab !== "live";
   if (document.body.classList.contains("mob") && document.body.classList.contains("pgrp")) closePgrp();
   else if (state.show) closeShow();
