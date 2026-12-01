@@ -111,6 +111,18 @@ button { cursor: pointer; }
 .hints { margin-top: auto; display: flex; gap: 1.75em; color: var(--muted); font-size: .95em; }
 .hints kbd { font: inherit; padding: .1em .6em; border-radius: .4em; border: 1px solid rgba(255,255,255,.25); margin-right: .4em; }
 .themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 6px 0 12px; }
+.pinsub { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+.pindots { display: flex; justify-content: center; gap: 14px; margin: 8px 0 6px; }
+.pindots i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--muted); }
+.pindots i.on { background: var(--accent); border-color: var(--accent); }
+.pinerr { min-height: 20px; margin: 0 0 8px; text-align: center; color: #ff8a8a; font-size: 14px; }
+.pinpad { display: grid; grid-template-columns: repeat(3, 72px); gap: 10px; justify-content: center; }
+.pinpad button { height: 58px; font-size: 22px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: inherit; }
+.pinpad button:focus-visible, .pinpad button:hover { outline: 3px solid var(--accent); outline-offset: 1px; }
+.pclist { max-height: 46vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.pcitem { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: inherit; text-align: left; }
+.pcitem.on { border-color: var(--accent); }
+.pcitem .n { color: var(--muted); font-size: 13px; margin-left: auto; }
 .themeopt { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); text-align: left; }
 .themeopt .sw { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--sw2); flex-shrink: 0; }
 .themeopt.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -775,6 +787,7 @@ body.touch.pfs #tcl, body.touch .screen:fullscreen #tcl { display: block; }
     <button class="tile" type="button" data-set="receive" id="stReceive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><span>Recibir lista<small>Enviarla desde el móvil</small></span></button>
     <button class="tile" type="button" data-set="theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.8 0-1.2-1-1.4-1-2.5 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10" cy="7.5" r="1" fill="currentColor"/><circle cx="14.5" cy="7.5" r="1" fill="currentColor"/></svg><span>Tema<small id="stTheme"></small></span></button>
     <button class="tile" type="button" data-set="tmdb" id="stTmdbTile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/></svg><span>Fotos del reparto<small id="stTmdb"></small></span></button>
+    <button class="tile" type="button" data-set="parental"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M12 14.5v2.5"/></svg><span>Control parental<small id="stPc"></small></span></button>
     <button class="tile" type="button" data-set="reload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg><span>Actualizar ahora<small id="stUpd"></small></span></button>
     <button class="tile" type="button" data-set="clear" id="btnClearHist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg><span>Borrar historial<small id="clrSub"></small></span></button>
   </div>
@@ -830,6 +843,32 @@ body.touch.pfs #tcl, body.touch .screen:fullscreen #tcl { display: block; }
     <button class="btn" type="button" data-sort="rev">Invertido (los últimos primero)</button>
   </div>
   <div class="actions"><button class="btn" type="button" id="sortCancel">Cancelar</button></div>
+</dialog>
+
+<dialog id="pinDlg">
+  <h3 id="pinTitle">PIN</h3>
+  <p class="pinsub" id="pinSub"></p>
+  <div class="pindots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+  <p class="pinerr" id="pinErr" role="alert"></p>
+  <div class="pinpad" id="pinPad">
+    <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+    <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+    <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+    <button type="button" data-k="x" aria-label="Cancelar">✕</button><button type="button" data-k="0">0</button><button type="button" data-k="b" aria-label="Borrar">⌫</button>
+  </div>
+</dialog>
+
+<dialog id="pcDlg">
+  <h3>Control parental</h3>
+  <p class="pinsub">Las categorías marcadas con 🔒 se ocultan por completo (también en Todos, búsqueda y favoritos) hasta que se introduce el PIN.</p>
+  <div class="pclist" id="pcList"></div>
+  <div class="actions wrap">
+    <button class="btn" type="button" id="pcSec"></button>
+    <button class="btn" type="button" id="pcNow">Bloquear ya</button>
+    <button class="btn" type="button" id="pcPin">Cambiar PIN</button>
+    <button class="btn" type="button" id="pcOff">Quitar control parental</button>
+    <button class="btn primary" type="button" id="pcClose">Hecho</button>
+  </div>
 </dialog>
 
 <dialog id="themeDlg">
@@ -3251,7 +3290,7 @@ var qrcode = function() {
 <script>
 "use strict";
 
-const VERSION = "0.22.1";
+const VERSION = "0.23.0";
 
 /* ---------- Parser M3U y clasificación ---------- */
 // PARSER_START
@@ -3540,6 +3579,8 @@ async function migrateOld() {
 }
 
 function applyBuilt(b, { keep = false } = {}) {
+  state.full = b;
+  b = parentalView(b);
   const prevTab = state.tab, prevGroup = Object.assign({}, state.group), prevQuery = state.query;
   state.channels = b.channels;
   state.byType = b.byType;
@@ -4096,6 +4137,7 @@ function renderGroups() {
         { key: "__all", name: "Todos", n: state.byType[t].length },
         { key: "__fav", name: "★ Favoritos", n: state.byType[t].filter((x) => state.favs.has(favKey(x))).length },
         ...state.groups[t].map((g) => ({ key: g.name, name: g.name, n: g.n })),
+        ...((state.locked && state.locked[t]) || []).map((g) => ({ key: "__lock:" + g.name, name: "🔒 " + g.name, n: g.n })),
       ];
       const gl = $("#grplist"), gst = gl.scrollTop;
       $("#grplist").innerHTML = items.map((g) =>
@@ -6081,6 +6123,7 @@ $("#mFind").addEventListener("click", () => {
 $("#grplist").addEventListener("click", (e) => {
   const b = e.target.closest(".grp");
   if (!b) return;
+  if (b.dataset.g.startsWith("__lock:")) { pcOpenGroup(b.dataset.g.slice(7)); return; }
   state.group[state.tab] = b.dataset.g;
   state.show = null;
   state.shown = pageSize();
@@ -6450,6 +6493,182 @@ $("#themeOk").addEventListener("click", () => {
 $("#themeCancel").addEventListener("click", () => $("#themeDlg").close());
 $("#themeDlg").addEventListener("close", () => { applyTheme(themeSaved); renderSettings(); }); // si no se aplicó, vuelve al tema de antes
 
+/* ---------- Control parental ---------- */
+const ADULT_RE = /adult|xxx|(^|[^\d])18\s?\+|\+\s?18|porn|er[oó]tic|\bsex(o|y)?\b|hentai|playboy|nsfw|\bhot\b/i;
+let pc = { on: false, h: "", s: "", g: [], ex: [], auto: true, sec: false };
+try { const j = JSON.parse(store.get("zapeo.pc", "null")); if (j && j.on && j.h) pc = Object.assign(pc, j); } catch {}
+let pcFail = { n: 0, until: 0 };
+try { const j = JSON.parse(store.get("zapeo.pcf", "null")); if (j) pcFail = j; } catch {}
+let pcUntil = 0, pcSetUntil = 0;
+const pcSave = () => store.set("zapeo.pc", JSON.stringify(pc));
+const pcUnlocked = () => Date.now() < pcUntil;
+function pcLockSet(b) {
+  const set = new Set(pc.g);
+  if (pc.auto) for (const t of TABS) for (const g of b.groups[t]) if (ADULT_RE.test(g.name) && !pc.ex.includes(g.name)) set.add(g.name);
+  return set;
+}
+// Vista de la lista sin las categorías bloqueadas (mientras no se haya desbloqueado)
+function parentalView(b) {
+  state.locked = { live: [], movie: [], series: [] };
+  if (!pc.on || pcUnlocked()) return b;
+  const lock = pcLockSet(b);
+  if (!lock.size) return b;
+  const byType = {}, groups = {};
+  for (const t of TABS) {
+    byType[t] = b.byType[t].filter((x) => !lock.has(x.group));
+    groups[t] = b.groups[t].filter((g) => !lock.has(g.name));
+    state.locked[t] = b.groups[t].filter((g) => lock.has(g.name));
+  }
+  return Object.assign({}, b, { channels: b.channels.filter((c) => !lock.has(c.group)), byType, groups });
+}
+function pcRebuild() {
+  if (!state.full) return;
+  const c = state.current;
+  if (c && pc.on && !pcUnlocked() && pcLockSet(state.full).has(c.group)) { if (isFs()) toggleFs(); stopPlayback(); }
+  applyBuilt(state.full, { keep: true });
+  if (!$("#settings").hidden) renderSettings();
+}
+setInterval(() => {
+  if (!pcUntil || pcUnlocked()) return;
+  const c = state.current;
+  if (c && isFs() && state.full && pcLockSet(state.full).has(c.group)) { pcUntil = Date.now() + 60e3; return; } // no se corta lo que se está viendo
+  pcUntil = 0;
+  pcRebuild();
+}, 15000);
+async function pcHash(pin, salt) {
+  const s = salt + ":" + pin;
+  try {
+    if (window.crypto && crypto.subtle) {
+      const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+      return Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+  } catch {}
+  let h = 5381;
+  for (const c of s) h = ((h << 5) + h + c.charCodeAt(0)) >>> 0;
+  return "x" + h;
+}
+// Pide 4 cifras. Devuelve el texto o null si se cancela.
+let pinRes = null, pinVal = "";
+function pinDraw() { $$("#pinDots i").forEach((d, i) => d.classList.toggle("on", i < pinVal.length)); }
+function askPin(title, sub = "", err = "") {
+  return new Promise((res) => {
+    pinRes = res; pinVal = "";
+    $("#pinTitle").textContent = title;
+    $("#pinSub").textContent = sub;
+    $("#pinErr").textContent = err;
+    pinDraw();
+    $("#pinDlg").showModal();
+    focusEl($('#pinPad [data-k="5"]'));
+  });
+}
+function pinDone(v) { const r = pinRes; pinRes = null; if ($("#pinDlg").open) $("#pinDlg").close(); if (r) r(v); }
+function pinPress(k) {
+  if (k === "x") { pinDone(null); return; }
+  if (k === "b") { pinVal = pinVal.slice(0, -1); pinDraw(); return; }
+  if (!/^\d$/.test(k) || pinVal.length >= 4) return;
+  pinVal += k; pinDraw();
+  $("#pinErr").textContent = "";
+  if (pinVal.length === 4) { const v = pinVal; setTimeout(() => pinDone(v), 140); }
+}
+$("#pinPad").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (b) pinPress(b.dataset.k); });
+$("#pinDlg").addEventListener("keydown", (e) => {
+  if (/^\d$/.test(e.key)) { e.preventDefault(); pinPress(e.key); }
+  else if (e.key === "Backspace") { e.preventDefault(); pinPress("b"); }
+});
+$("#pinDlg").addEventListener("close", () => { if (pinRes && !$("#pinDlg").open) { const r = pinRes; pinRes = null; r(null); } });
+// Comprueba el PIN. Tras 5 fallos seguidos, espera creciente.
+async function pcVerify(title, sub = "") {
+  let err = "";
+  for (;;) {
+    const w = Math.ceil((pcFail.until - Date.now()) / 1000);
+    if (w > 0) { toast("Demasiados intentos. Prueba de nuevo en " + (w > 90 ? Math.ceil(w / 60) + " min" : w + " s")); return false; }
+    const p = await askPin(title, sub, err);
+    if (p === null) return false;
+    if ((await pcHash(p, pc.s)) === pc.h) { pcFail = { n: 0, until: 0 }; store.set("zapeo.pcf", JSON.stringify(pcFail)); return true; }
+    pcFail.n++;
+    if (pcFail.n >= 5) pcFail.until = Date.now() + 60e3 * Math.min(30, 2 ** (pcFail.n - 5));
+    store.set("zapeo.pcf", JSON.stringify(pcFail));
+    err = "PIN incorrecto" + (pcFail.n < 5 ? " (" + (5 - pcFail.n) + " intentos)" : "");
+  }
+}
+// Crea o cambia el PIN (se pide dos veces)
+async function pcNewPin() {
+  for (;;) {
+    const a = await askPin("Nuevo PIN", "Elige 4 cifras");
+    if (a === null) return false;
+    const b = await askPin("Repite el PIN", "Para confirmarlo");
+    if (b === null) return false;
+    if (a === b) { pc.s = Math.random().toString(36).slice(2) + Date.now().toString(36); pc.h = await pcHash(a, pc.s); return true; }
+    toast("Los dos PIN no coinciden");
+  }
+}
+async function pcEntry() {
+  if (!pc.on) {
+    pc = { on: true, h: "", s: "", g: [], ex: [], auto: true, sec: false };
+    if (!(await pcNewPin())) { pc.on = false; return; }
+    pcSave(); pcUntil = 0; pcRebuild();
+    toast("Control parental activado");
+  } else if (!(Date.now() < pcSetUntil) && !(await pcVerify("Control parental"))) return;
+  pcSetUntil = Date.now() + 5 * 60e3;
+  pcOpenDlg();
+}
+function pcAllGroups() {
+  const m = new Map();
+  const src = state.full || { groups: state.groups };
+  for (const t of TABS) for (const g of src.groups[t]) m.set(g.name, (m.get(g.name) || 0) + g.n);
+  return Array.from(m, ([name, n]) => ({ name, n })).sort((a, b) => (ADULT_RE.test(b.name) - ADULT_RE.test(a.name)) || a.name.localeCompare(b.name, "es"));
+}
+function pcDraw() {
+  const lock = state.full ? pcLockSet(state.full) : new Set(pc.g);
+  const all = pcAllGroups();
+  $("#pcList").innerHTML = all.length ? all.map((g) => `<button class="pcitem${lock.has(g.name) ? " on" : ""}" type="button" data-g="${esc(g.name)}"><span>${lock.has(g.name) ? "🔒" : "🔓"} ${esc(g.name)}</span><span class="n">${g.n}</span></button>`).join("") : `<p class="pinsub">Aún no hay categorías: carga primero una lista.</p>`;
+  $("#pcSec").textContent = "Proteger Ajustes: " + (pc.sec ? "Sí" : "No");
+  $("#pcNow").hidden = !pcUnlocked();
+}
+function pcOpenDlg() {
+  pcDraw();
+  $("#pcOff").textContent = "Quitar control parental";
+  $("#pcDlg").showModal();
+  focusEl($("#pcList .pcitem") || $("#pcClose"));
+}
+$("#pcList").addEventListener("click", (e) => {
+  const b = e.target.closest(".pcitem");
+  if (!b) return;
+  const n = b.dataset.g, lock = state.full ? pcLockSet(state.full) : new Set(pc.g);
+  if (lock.has(n)) {
+    pc.g = pc.g.filter((x) => x !== n);
+    if (ADULT_RE.test(n) && !pc.ex.includes(n)) pc.ex.push(n);
+  } else {
+    if (!pc.g.includes(n)) pc.g.push(n);
+    pc.ex = pc.ex.filter((x) => x !== n);
+  }
+  pcSave(); pcDraw();
+  focusEl($(`.pcitem[data-g="${CSS.escape(n)}"]`));
+});
+$("#pcSec").addEventListener("click", () => { pc.sec = !pc.sec; pcSave(); pcDraw(); });
+$("#pcNow").addEventListener("click", () => { pcUntil = 0; pcDraw(); toast("Contenido bloqueado"); });
+$("#pcPin").addEventListener("click", async () => { if (await pcNewPin()) { pcSave(); toast("PIN cambiado"); } focusEl($("#pcClose")); });
+let pcOffArm = 0;
+$("#pcOff").addEventListener("click", () => {
+  if (Date.now() > pcOffArm) { pcOffArm = Date.now() + 4000; $("#pcOff").textContent = "¿Seguro? Pulsa otra vez"; return; }
+  pc = { on: false, h: "", s: "", g: [], ex: [], auto: true, sec: false };
+  store.del("zapeo.pc"); pcUntil = 0;
+  $("#pcDlg").close();
+  toast("Control parental desactivado");
+});
+$("#pcClose").addEventListener("click", () => $("#pcDlg").close());
+$("#pcDlg").addEventListener("close", () => { pcRebuild(); renderSettings(); });
+// Abrir una categoría bloqueada desde el menú
+async function pcOpenGroup(name) {
+  if (!(await pcVerify("Categoría bloqueada", name))) return;
+  const tab = state.tab;
+  pcUntil = Date.now() + 15 * 60e3;
+  pcRebuild();
+  if (state.groups[tab].some((g) => g.name === name)) { state.group[tab] = name; state.shown = pageSize(); renderGroups(); renderList(); }
+  toast("Desbloqueado durante 15 minutos");
+  focusChannelList();
+}
+
 /* ---------- Inicio y ajustes ---------- */
 const ovOpen = () => !$("#home").hidden || !$("#settings").hidden || !$("#detail").hidden || !$("#eps").hidden;
 function hideOverlays() { $("#home").hidden = true; $("#settings").hidden = true; if (!$("#detail").hidden) { det.seq++; $("#detail").hidden = true; } if (!$("#eps").hidden) { eps.seq++; $("#eps").hidden = true; } mnavSync(); }
@@ -6488,7 +6707,11 @@ function showHome() {
   mnavSync();
   focusEl($('#homeTiles .tile[data-go="live"]') || $("#homeTiles .tile"));
 }
-function showSettings() {
+async function showSettings() {
+  if (pc.on && pc.sec && Date.now() > pcSetUntil) {
+    if (!(await pcVerify("Ajustes protegidos"))) return;
+    pcSetUntil = Date.now() + 5 * 60e3;
+  }
   renderSettings();
   $("#home").hidden = true;
   $("#settings").hidden = false;
@@ -6502,6 +6725,7 @@ function renderSettings() {
   $("#stTmdbTile").hidden = !MB;
   $("#tmdbCredit").hidden = !MB;
   $("#stTmdb").textContent = cfg.tmdb ? "Sí" : "No";
+  $("#stPc").textContent = pc.on ? (pcUnlocked() ? "Activado · desbloqueado" : "Activado") : "Protege contenido para adultos";
   $("#stTheme").textContent = THEMES[themeSaved].name;
   $("#stUpd").textContent = l && l.updated ? "actualizada " + ago(l.updated) : "";
   $("#stVer").textContent = VERSION;
@@ -6571,6 +6795,7 @@ $("#setTiles").addEventListener("click", (e) => {
   if (a === "lists") openListsDlg(false);
   else if (a === "receive") openReceive();
   else if (a === "theme") openThemeDlg();
+  else if (a === "parental") pcEntry();
   else if (a === "reload") reloadNow();
   else if (a === "tmdb") { cfg.tmdb = !cfg.tmdb; store.set("zapeo.tmdb", cfg.tmdb ? "1" : "0"); $("#stTmdb").textContent = cfg.tmdb ? "Sí" : "No"; toast(cfg.tmdb ? "Fotos del reparto activadas" : "Fotos del reparto desactivadas"); }
 });
